@@ -1,27 +1,18 @@
 from datasets import load_dataset
 from transformers import AutoTokenizer, AutoModelForSequenceClassification, Trainer, TrainingArguments
 from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score
-import pandas as pd
-
-def drop_duplicates():
-    df = pd.read_csv("Dataset/ai_vs_human_content.csv")
-    df = df.drop_duplicates()
-    df.to_csv("Dataset/ai_vs_human_content_clean.csv", index=False)
 
 def compute_metrics(eval_pred):
     logits, labels = eval_pred
     preds = logits.argmax(axis=-1)
     acc = accuracy_score(labels, preds)
-    f1 = f1_score(labels, preds)
-    precision = precision_score(labels, preds)
-    recall = recall_score(labels, preds)
+    f1 = f1_score(labels, preds, average="macro")
+    precision = precision_score(labels, preds, average="macro")
+    recall = recall_score(labels, preds, average="macro")
     return {"accuracy": acc, "f1": f1, "precision": precision, "recall": recall}
     
 def load_myDataset():
-    dataset = load_dataset("csv", data_files="Dataset/ai_vs_human_content.csv")
-    dataset = dataset.remove_columns(["id","prompt","type","source","topic",
-        "word_count","char_count","ai_model","language","complexity_score","is_multiline_code"])
-    dataset = dataset.class_encode_column("labels")
+    dataset = load_dataset("csv", data_files="Dataset/final_dataset.csv")
     return dataset
 
 def split_dataset(dataset, testSize=0.2):
@@ -34,7 +25,7 @@ def set_tokenizer():
     return tokenizer
 
 def tokenize(batch, tokenizer):
-    tokens = tokenizer(batch["content"], padding="max_length", truncation=True)
+    tokens = tokenizer(batch["text"], padding="max_length", truncation=True)
     tokens["labels"] = batch["labels"]
     return tokens
 
@@ -84,8 +75,6 @@ def save_model_tokenizer(trainer, tokenizer):
     tokenizer.save_pretrained("./my_tokenizer")
 
 def main():
-    drop_duplicates()
-
     # Set up the components for training and testing the model
     tokenizer = set_tokenizer() 
     model = set_model()

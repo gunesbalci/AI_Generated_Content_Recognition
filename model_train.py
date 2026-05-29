@@ -11,8 +11,8 @@ def compute_metrics(eval_pred):
     recall = recall_score(labels, preds, average="macro")
     return {"accuracy": acc, "f1": f1, "precision": precision, "recall": recall}
     
-def load_myDataset():
-    dataset = load_dataset("csv", data_files="Dataset/final_dataset.csv")
+def load_myDataset(file_path):
+    dataset = load_dataset("csv", data_files=file_path)
     return dataset
 
 def split_dataset(dataset, testSize=0.2):
@@ -32,7 +32,6 @@ def tokenize(batch, tokenizer):
 def tokenize_dataset(dataset, tokenizer):
     dataset = dataset.map(lambda batch: tokenize(batch, tokenizer), batched=True)
     dataset.set_format("torch", columns=["input_ids", "attention_mask", "labels"])
-    print(dataset["train"][0])
     return dataset
 
 def set_model():
@@ -81,7 +80,7 @@ def main():
     training_args = set_training_args()
 
     # Prepare the dataset
-    dataset = load_myDataset()
+    dataset = load_myDataset("Dataset/temp.csv")
     dataset = split_dataset(dataset) # Split dataset into train and test, 0.2 test size by default
     dataset = tokenize_dataset(dataset, tokenizer)
    
